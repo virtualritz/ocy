@@ -260,6 +260,29 @@ fn a_renamed_cargo_target_directory_is_still_found() -> eyre::Result<()> {
     Ok(())
 }
 
+/// A target directory can outlive the `.rustc_info.json` cargo wrote into it: a harness
+/// that reuses one `CARGO_TARGET_DIR` may trim the directory between runs. Cargo's
+/// CACHEDIR.TAG and the profile directory it builds into still identify it.
+#[test]
+fn a_cargo_target_directory_without_rustc_info_is_still_found() -> eyre::Result<()> {
+    let found = reclaimed(
+        &[
+            "debug-target/CACHEDIR.TAG",
+            "debug-target/debug/.cargo-lock",
+            "debug-target/debug/deps/libapp.rmeta",
+            "release-target/CACHEDIR.TAG",
+            "release-target/release/.cargo-lock",
+            // A cache tagged the same way, but with no cargo profile in it.
+            "elsewhere/CACHEDIR.TAG",
+            "elsewhere/shard-00/",
+        ],
+        default_rules()?,
+    )?;
+
+    assert_eq!(vec!["debug-target", "release-target"], found);
+    Ok(())
+}
+
 /// A CMake build directory is named by whoever configured it, and often sits beside the
 /// source rather than inside it, so the only thing that reliably identifies one is the
 /// cache file CMake writes into it.

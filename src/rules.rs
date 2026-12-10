@@ -136,9 +136,15 @@ pub fn standard_rules() -> Result<Vec<Rule>, RuleError> {
     let rules = vec![
         // Rust. The second rule is what finds a target directory that `CARGO_TARGET_DIR`
         // has renamed or moved away from beside its manifest: cargo stamps every one it
-        // creates with both of these, so the directory identifies itself.
+        // creates with both of these, so the directory identifies itself. The remaining
+        // two catch one whose `.rustc_info.json` is gone -- a harness that reuses a single
+        // target directory can trim it -- while cargo's CACHEDIR.TAG and the profile
+        // directory it builds into remain. No other tool that writes a CACHEDIR.TAG
+        // builds into `debug` or `release`.
         Rule::remove(CARGO, &["Cargo.toml"], &["target"])?,
         Rule::remove_self(CARGO, &["CACHEDIR.TAG", ".rustc_info.json"])?,
+        Rule::remove_self(CARGO, &["CACHEDIR.TAG", "debug"])?,
+        Rule::remove_self(CARGO, &["CACHEDIR.TAG", "release"])?,
         // JVM. The glob covers both the Groovy and Kotlin build scripts.
         Rule::remove(GRADLE, &["build.gradle*"], &["build", ".gradle"])?,
         Rule::remove(MAVEN, &["pom.xml"], &["target"])?,
